@@ -181,7 +181,7 @@ function /usr/bin/launchctl {{ launchctl "$@"; }}
         record, = self.read_records()
         self.assertEqual(record["slots"], slots)
         self.assertEqual(record["limits"], [cap, "1048576"])
-        self.assertEqual(record["auto_compact_window"], "750000")
+        self.assertEqual(record["auto_compact_window"], "600000")
 
   def test_un_launch_pins_models_limits_auth_and_preserves_arguments(self):
     slots = ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_FABLE_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
