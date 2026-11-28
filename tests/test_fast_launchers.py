@@ -17,6 +17,9 @@ class FastLaunchersTest(unittest.TestCase):
   def setUp(self):
     launch_fixture.LaunchModelMapTest.setUp(self)
     self.env.update({"MIMO_SUB_API_KEY": "MIMO-SUB-CANARY", "MIMO_API_KEY": "MIMO-CANARY", "LOCAL_MODEL": "fixture-local"})
+    # Native launchers stop when cc-select has no Team account; remember one like a real machine does
+    (self.home / ".config").mkdir(exist_ok=True)
+    (self.home / ".config" / "cc-account").write_text("-team-s\n")
 
   launch = launch_fixture.LaunchModelMapTest.launch
   read_records = launch_fixture.LaunchModelMapTest.read_records
@@ -25,7 +28,7 @@ class FastLaunchersTest(unittest.TestCase):
     if entry not in NATIVE:
       return launch_fixture.LaunchModelMapTest.command(self, entry, args, script)
     native = Path(os.environ.get("CC_NATIVE_ZSHRC", str(Path.home() / ".zshrc"))).read_text()
-    names = ("_cc_launch", "_cc_dir", "_cc_sync_mcp", "_cc_selected_dir", "_cc_exec", "_cc_native", *NATIVE)
+    names = ("_cc_launch", "_cc_dir", "_cc_sync_mcp", "_cc_selected_dir", "_cc_exec", "_cc_raw", "_cc_native", *NATIVE)
     definitions = []
     for name in names:
       match = re.search(r"^" + re.escape(name) + r"\(\) \{\n.*?^\}", native, re.M | re.S)

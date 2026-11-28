@@ -96,7 +96,20 @@ _ccp_has_claude_oauth() {
   ' <<<"$raw" >/dev/null 2>&1
 }
 
+# Only the two Team config dirs (~/.zshrc _cc_selected_dir, set by cc-select) keep a
+# maintained claude.ai login; the bare ~/.claude login is left empty on purpose. Without
+# this, ccp-* ran on ~/.claude and silently lost OAuth once that login expired.
+# No-op when this file is sourced outside ~/.zshrc (tests, other shells).
+_ccp_use_selected_account() {
+  [[ -n "${CLAUDE_CONFIG_DIR-}" ]] && return 0
+  (( $+functions[_cc_selected_dir] )) || return 0
+  local dir
+  dir=$(_cc_selected_dir) || return 1
+  export CLAUDE_CONFIG_DIR="$dir"
+}
+
 _ccp_configure_split_auth() {
+  _ccp_use_selected_account
   unset ANTHROPIC_API_KEY
   export ANTHROPIC_BASE_URL="${CC_SPLIT_BASE_URL:-http://127.0.0.1:8318}"
   if _ccp_model_map_preview || _ccp_has_claude_oauth; then
@@ -159,6 +172,7 @@ _ccp_run_claude() {
     args=(--plugin-dir "$root/plugin" --plugin-dir "$root/trigger" "${cleaned_args[@]}")
   fi
   set -- "${args[@]}"
+  _ccp_use_selected_account || return 1
   if _ccp_model_map_preview; then
     python3 "${CCP_MODEL_MAP_BIN:-${_CC_VENDOR_BRIDGE_DIR}/bin/ccp-model-map}" --capture -- "$@"
     return
