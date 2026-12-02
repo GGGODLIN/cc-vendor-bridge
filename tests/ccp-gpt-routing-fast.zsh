@@ -134,12 +134,22 @@ assert_contains \
 assert_contains \
   "ccp-gpt keeps Sonnet on Luna at max effort" \
   "${functions[ccp-gpt]}" \
-  'ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-${GPT_LUNA}(max)}"'
+  '_ccp_with_effort "${GPT_LUNA-}" max'
 
 assert_contains \
   "ccp-gpt keeps Haiku on Luna at max effort" \
   "${functions[ccp-gpt]}" \
-  'ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-${GPT_LUNA}(max)}"'
+  'ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$_ccp_luna_max}"'
+
+assert_eq \
+  "effort helper formats versionless group with colon" \
+  "group/gpt-luna:max" \
+  "$(_ccp_with_effort group/gpt-luna max)"
+
+assert_eq \
+  "effort helper keeps legacy parens for bare model" \
+  "gpt-5.6-luna(max)" \
+  "$(_ccp_with_effort gpt-5.6-luna max)"
 
 assert_contains \
   "ccp-gpt exposes the Fast main-model option" \

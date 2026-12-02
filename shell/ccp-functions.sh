@@ -248,8 +248,22 @@ _ccp_effort_for_model() {
 }
 
 _ccp_gpt_label() {
-  local rest=${1#gpt-}
-  print -r -- "GPT-${rest%%-*} ${(C)${rest#*-}}"
+  local rest=${1#group/}
+  rest=${rest#gpt-}
+  if [[ "$rest" == *-* ]]; then
+    print -r -- "GPT-${rest%%-*} ${(C)${rest#*-}}"
+  else
+    print -r -- "GPT ${(C)rest}"
+  fi
+}
+
+_ccp_with_effort() {
+  local base="$1" eff="$2"
+  if [[ "$base" == group/* ]]; then
+    print -r -- "${base}:${eff}"
+  else
+    print -r -- "${base}(${eff})"
+  fi
 }
 
 # ===== DeepSeek V4-Pro =====
@@ -1199,8 +1213,9 @@ ccp-gpt() {
     # `reasoning {"effort":"max"}` upstream (2/2 runs). That is why per-agent effort in
     # ~/.claude/agents/routed-*.md stays untouched: the suffix wins locally without
     # touching the cross-vendor routing policy.
-    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-${GPT_LUNA}(max)}"
-    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-${GPT_LUNA}(max)}"
+    local _ccp_luna_max="$(_ccp_with_effort "${GPT_LUNA-}" max)"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$_ccp_luna_max}"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$_ccp_luna_max}"
     export ANTHROPIC_CUSTOM_MODEL_OPTION=${ANTHROPIC_CUSTOM_MODEL_OPTION:-${GPT_ASTRA-}-fast}
     export ANTHROPIC_CUSTOM_MODEL_OPTION_NAME=${ANTHROPIC_CUSTOM_MODEL_OPTION_NAME:-GPT-6\ Astra\ Fast}
     export ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION=${ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION:-Priority\ tier\ for\ the\ main\ agent}
@@ -1342,14 +1357,15 @@ ccp-sol() {
   fi
   local _CCP_GPT_REFRESHED=1
   (
-    if [[ "${GPT_SOL-}" == gpt-6.2-sol ]]; then
+    if [[ "${GPT_SOL-}" == (gpt-6.2-sol|group/gpt-sol) ]]; then
       export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-872000}
       export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-784800}
     fi
+    local _ccp_terra_max="$(_ccp_with_effort "${GPT_TERRA-}" max)"
     ANTHROPIC_MODEL=${GPT_SOL-} \
     ANTHROPIC_DEFAULT_FABLE_MODEL=${GPT_SOL-} \
-    ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-${GPT_TERRA-}(max)}" \
-    ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-${GPT_TERRA-}(max)}" \
+    ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$_ccp_terra_max}" \
+    ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$_ccp_terra_max}" \
     ANTHROPIC_CUSTOM_MODEL_OPTION=${GPT_SOL-}-fast \
     ANTHROPIC_CUSTOM_MODEL_OPTION_NAME="$(_ccp_gpt_label "${GPT_SOL-}") Fast" \
       ccp-gpt "$@"
@@ -2271,7 +2287,7 @@ ccp-mix-sol() {
   fi
   local _CCP_GPT_REFRESHED=1
   (
-    if [[ "${GPT_SOL-}" == gpt-6.2-sol ]]; then
+    if [[ "${GPT_SOL-}" == (gpt-6.2-sol|group/gpt-sol) ]]; then
       export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-784800}
     fi
     ANTHROPIC_MODEL=${GPT_SOL-} \

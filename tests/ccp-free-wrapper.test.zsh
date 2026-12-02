@@ -899,9 +899,9 @@ setup_fixture
 : > "$FIXTURE/ready"
 invoke_wrapper ready '' ccp-mix-gpt selector
 assert_status 'mixed wrapper selector fallback returns success' 0
-assert_output_contains 'mixed wrapper reports GPT main route' '[ccp-mix-gpt] Main：GPT-6 Astra'
+assert_output_contains 'mixed wrapper reports GPT main route' "[ccp-mix-gpt] Main：$(_ccp_gpt_label "$GPT_ASTRA")"
 assert_output_contains 'mixed wrapper reuses WorkBuddy-first free pool summary' '[ccp-mix-gpt] 預計使用：WorkBuddy V4.1（free(max)）'
-assert_output_count 'mixed wrapper reports GPT main once' '[ccp-mix-gpt] Main：GPT-6 Astra' 1
+assert_output_count 'mixed wrapper reports GPT main once' "[ccp-mix-gpt] Main：$(_ccp_gpt_label "$GPT_ASTRA")" 1
 assert_output_count 'mixed wrapper queries WorkBuddy status once' '[ccp-mix-gpt] 預計使用：WorkBuddy V4.1（free(max)）' 1
 assert_output_not_contains 'mixed wrapper output omits client key' "$CC_KEY"
 assert_output_not_contains 'mixed wrapper output omits account email' 'alpha@example.test'
@@ -958,7 +958,7 @@ assert_file_line 'mix-sol passes Sol after model flag' "$FIXTURE/capture.log" "a
 assert_file_line 'mix-sol pins FABLE to sol' "$FIXTURE/capture.log" "fable_model=$SOL_1M"
 assert_file_line 'mix-sol keeps the free fleet at 480K' "$FIXTURE/capture.log" 'max_context_tokens=480000'
 SOL_COMPACT_WINDOW=900000
-[[ "$GPT_SOL" == gpt-6.2-sol ]] && SOL_COMPACT_WINDOW=784800
+[[ "$GPT_SOL" == (gpt-6.2-sol|group/gpt-sol) ]] && SOL_COMPACT_WINDOW=784800
 assert_file_line 'mix-sol compacts Sol under the backend ceiling' "$FIXTURE/capture.log" "auto_compact_window=$SOL_COMPACT_WINDOW"
 assert_file_line 'mix-sol keeps GPT vendor marker' "$FIXTURE/capture.log" 'cc_vendor=mix-gpt'
 assert_file_line 'mix-sol keeps free Opus slot' "$FIXTURE/capture.log" 'opus_model=free(max)'
