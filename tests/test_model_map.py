@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "shell" / "ccp-functions.sh"
 ENTRIES = (
   "cc-luna", "cc-terra", "cc-free", "ccp-gpt", "ccp-sol", "ccp-gpt-smart", "ccp-gpt-fast",
-  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-gemini", "ccp-gemini-pro", "ccp-gemini-flash", "ccp-grok",
-  "ccp-gemini-argon", "ccp-ds-free", "ccp-un",
+  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-grok",
+  "ccp-ds-free", "ccp-un",
   "ccp-bruce", "ccp-deepseek", "ccp-deepseek-flash", "ccp-deepseek-pro",
 )
 VERSIONS = "GPT_ASTRA=gpt-test-astra\nGPT_SOL=gpt-test-sol\nGPT_TERRA=gpt-test-terra\nGPT_LUNA=gpt-test-luna\n"
@@ -112,20 +112,10 @@ class ModelMapTest(unittest.TestCase):
     self.assertEqual([name for name, _ in rows], list(ENTRIES))
     cells = dict(rows)["ccp-sol"]
     self.assertEqual(cells[1:6], ["gpt-test-sol", "gpt-test-sol", "gpt-test-sol", "gpt-test-terra(max)", "gpt-test-terra(max)"])
-    # The user chose an all-Argon launcher, Haiku slot included (2026-10-16).
-    # No Gemini launcher pins an effort suffix: CC's /effort and each agent's own effort reach
-    # Magpie, which fits them to the model's levels (2026-11-19).
-    self.assertEqual(set(dict(rows)["ccp-gemini-argon"][1:6]), {"google/gemini-4-argon"})
-    # Pro and Flash name Magpie role groups, so a Gemini generation swap never edits launchers.
-    self.assertEqual(set(dict(rows)["ccp-gemini-pro"][1:6]), {"group/gemini-pro"})
-    self.assertRegex(result.stdout, r"ccp-gemini-pro=group/gemini-pro(?![\w:(-])")
-    self.assertEqual(set(dict(rows)["ccp-gemini-flash"][1:6]), {"group/gemini-flash"})
-    # The mixed launcher plans on Pro and hands Sonnet/Haiku/subagent work to Flash (2026-11-13),
-    # with no effort suffix so CC's effort decides (2026-11-19).
-    self.assertEqual(
-      dict(rows)["ccp-gemini"][1:6],
-      ["group/gemini-pro", "group/gemini-pro", "group/gemini-pro", "group/gemini-flash", "group/gemini-flash"],
-    )
+    # The friend's Google key died on 2026-12-08 and Magpie's google provider is switched off,
+    # so every Gemini launcher is retired.
+    for retired in ("ccp-gemini", "ccp-gemini-pro", "ccp-gemini-flash", "ccp-gemini-argon"):
+      self.assertNotIn(retired, [name for name, _ in rows])
     self.assertNotIn("ccp-glm", [name for name, _ in rows])
     self.assertNotIn("ccp-mimo", [name for name, _ in rows])
     self.assertNotIn("ccp-gpt-whoami", [name for name, _ in rows])
