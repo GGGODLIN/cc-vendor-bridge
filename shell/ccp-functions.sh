@@ -2202,7 +2202,7 @@ ccp-resume() {
   local proj_dir="$HOME/.claude/projects/$project_hash"
   [[ -d "$proj_dir" ]] || { echo "ccp-resume: no CC sessions for $(pwd)" >&2; return 1; }
 
-  local lines=()
+  local lines=() sids=()
   local f sid model snippet mtime
   # zsh glob qualifier: `om` = newest first (counterintuitively NOT `Om`).
   # `o` with `m` directly means "most recent first"; `O` reverses that.
@@ -2216,6 +2216,7 @@ ccp-resume() {
     snippet="$(jq -rc 'select(.type=="ai-title") | .aiTitle' "$f" 2>/dev/null | tail -1)"
     [[ -z "$snippet" ]] && snippet="$(jq -rc 'select(.type=="user" and (.message.content|type)=="string") | .message.content[:50]' "$f" 2>/dev/null | head -1)"
     mtime="$(stat -f "%Sm" -t "%m-%d %H:%M" "$f")"
+    sids+=("$sid")
     lines+=("${mtime}|${model:-?}|${sid}|${snippet:-(empty)}")
   done
   (( ${#lines[@]} == 0 )) && { echo "ccp-resume: no sessions in $proj_dir" >&2; return 1; }
@@ -2224,13 +2225,13 @@ ccp-resume() {
   # --layout=default: cursor at bottom, items grow upward → newest (first input
   # line, due to zsh `Om` glob) sits at cursor. Explicit override for any
   # FZF_DEFAULT_OPTS=--reverse user might have.
-  sel="$(printf '%s\n' "${lines[@]}" | column -t -s '|' | fzf --layout=default --header="Resume CC session (auto-dispatch by model):")"
+  # Keep the lookup ID separate from the aligned display text.
+  sel="$(paste <(printf '%s\n' "${sids[@]}") <(printf '%s\n' "${lines[@]}" | column -t -s '|') |
+    fzf --delimiter=$'\t' --with-nth=2.. --layout=default --header="Resume CC session (auto-dispatch by model):")"
   [[ -z "$sel" ]] && return 0
 
-  # Robust extract: UUID regex (avoids breakage from `column -t` realigning the
-  # mtime "MM-DD HH:MM" — that internal space would shift awk column counts).
   # Model: re-query jsonl rather than parsing picker line.
-  local fullsid="$(echo "$sel" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')"
+  local fullsid="${sel%%$'\t'*}"
   [[ -z "$fullsid" ]] && { echo "[ccp-resume] failed to extract session ID from selection" >&2; return 1; }
   local model="$(jq -rc 'select(.type=="assistant" and (.isSidechain // false) == false) | .message.model' "$proj_dir/$fullsid.jsonl" 2>/dev/null | tail -1)"
   [[ -z "$model" ]] && model="?"
