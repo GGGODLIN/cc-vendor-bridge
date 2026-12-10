@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ENTRIES = (
   "cc-luna", "cc-terra", "cc-free", "ccp-gpt", "ccp-sol", "ccp-gpt-smart", "ccp-gpt-fast",
-  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-grok",
+  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-agy-gemini", "ccp-agy-gemini-pro", "ccp-agy-gemini-flash", "ccp-grok",
   "ccp-ds-free", "ccp-un",
   "ccp-bruce", "ccp-deepseek", "ccp-deepseek-flash", "ccp-deepseek-pro",
 )
