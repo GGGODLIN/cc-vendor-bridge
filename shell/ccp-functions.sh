@@ -302,7 +302,7 @@ ccp-deepseek() {
     export CLAUDE_CODE_SUBAGENT_MODEL=${CLAUDE_CODE_SUBAGENT_MODEL:-deepseek-v4-flash}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     export DISABLE_COMPACT=${DISABLE_COMPACT:-1}
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-1000000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 1000000
     _cc_vendor_claude -- "$@"
   )
 }
@@ -413,7 +413,7 @@ ccp-glm() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL='glm-5.2[1m]'
     export ANTHROPIC_DEFAULT_HAIKU_MODEL='glm-5.2[1m]'
     export CLAUDE_CODE_SUBAGENT_MODEL='glm-5.2[1m]'
-    export CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000
+    cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 1000000 fixed
     export API_TIMEOUT_MS=3000000
     export ENABLE_TOOL_SEARCH=auto
     # Subagent propagation moved to the --append-subagent-system-prompt flag below.
@@ -482,7 +482,7 @@ ccp-mimo() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL=${ANTHROPIC_DEFAULT_SONNET_MODEL:-mimo-v2.5-pro}
     export ANTHROPIC_DEFAULT_HAIKU_MODEL=${ANTHROPIC_DEFAULT_HAIKU_MODEL:-mimo-v2.5-pro}
     export DISABLE_COMPACT=${DISABLE_COMPACT:-1}
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-1100000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 1100000
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     _cc_vendor_claude -- "$@"
@@ -506,7 +506,7 @@ ccp-mimo-payg() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL=${ANTHROPIC_DEFAULT_SONNET_MODEL:-mimo-v2.5-pro}
     export ANTHROPIC_DEFAULT_HAIKU_MODEL=${ANTHROPIC_DEFAULT_HAIKU_MODEL:-mimo-v2.5-pro}
     export DISABLE_COMPACT=${DISABLE_COMPACT:-1}
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-1100000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 1100000
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     _cc_vendor_claude -- "$@"
@@ -586,8 +586,8 @@ ccp-bruce() {
     # CC only measures at turn boundaries and overshoots — worst observed on ccp-gpt
     # across 44 real auto-compacts was 21,415 — which lands ~238,415, leaving ~33K of
     # headroom for concurrent tool injections before the cliff.
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-272000}
-    export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-250000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 272000
+    cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 250000
     # Single-shot injection caps, tightened from ccp-gpt's 25000/30000: a 272K window
     # cannot absorb what a 1M window shrugs off. Three concurrent MCP calls at 12000
     # is 36,000, which the headroom above just covers.
@@ -916,7 +916,7 @@ except Exception:
     # 舊註：rapid-mlx 時期故意不設、靠 CC fallback 200K。
     # 現況：llama.cpp 不 reject、CC 默認加 [1m] (1M)、超出 server 真 n_ctx 會 truncate。
     # 解法：查 /props 拿真 n_ctx 寫進 CC。AutoCompact 仍開、~90% 觸發、server 留 10% buffer
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS="${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-$n_ctx}"
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS "$n_ctx"
     export API_TIMEOUT_MS="${API_TIMEOUT_MS:-3000000}"
     export ENABLE_TOOL_SEARCH="${ENABLE_TOOL_SEARCH:-auto}"
     # 起手用 sonnet alias：CC 對 Opus alias 強制套 [1m]/1M mode、ignore CLAUDE_CODE_MAX_CONTEXT_TOKENS。
@@ -1240,14 +1240,14 @@ ccp-gpt() {
     # Set this to 940000 to move the local wall under the ceiling and close that gap.
     # Also drives the statusline's context_window_size (/context reports
     # AUTO_COMPACT_WINDOW instead).
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-1000000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 1000000
     # Compact fires at min(window, max_context) - min(max_output, 20k) - 13k = 867,000,
     # leaving 55,000 to the backend ceiling. CC only measures at turn boundaries, so it
     # always fires above the nominal line: worst overshoot across 44 real auto-compacts
     # was 21,415, which lands at 888,415 — clear of 922,000. The residual exposure is a
     # single turn injecting more than 55,000 at once (3 concurrent tool calls at the
     # 25,000 MCP cap would reach 75,000).
-    export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-900000}
+    cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 900000
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     # Stream idle watchdog: CC aborts a turn with "Stream idle timeout - no chunks
     # received" when the response stream stays silent for this long. Third-party
@@ -1358,8 +1358,8 @@ ccp-sol() {
   local _CCP_GPT_REFRESHED=1
   (
     if [[ "${GPT_SOL-}" == (gpt-6.2-sol|group/gpt-sol) ]]; then
-      export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-872000}
-      export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-784800}
+      cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 872000
+      cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 784800
     fi
     local _ccp_terra_max="$(_ccp_with_effort "${GPT_TERRA-}" max)"
     ANTHROPIC_MODEL=${GPT_SOL-} \
@@ -1443,8 +1443,8 @@ ccp-ds-free() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL='group/ds-free:max'
     export ANTHROPIC_DEFAULT_HAIKU_MODEL='group/ds-free:max'
     export CLAUDE_CODE_SUBAGENT_MODEL='group/ds-free:max'
-    export CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000
+    cc_window_limit CLAUDE_CODE_MAX_OUTPUT_TOKENS 32000 fixed
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 1000000 fixed
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     _cc_vendor_claude --model "$ANTHROPIC_MODEL" --disallowed-tools WebSearch -- "$@"
@@ -1474,8 +1474,8 @@ ccp-un() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL='group/un:high'
     export ANTHROPIC_DEFAULT_HAIKU_MODEL='group/un:high'
     export CLAUDE_CODE_SUBAGENT_MODEL='group/un:high'
-    export CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=480000
+    cc_window_limit CLAUDE_CODE_MAX_OUTPUT_TOKENS 32000 fixed
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 480000 fixed
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     _cc_vendor_claude --model "$ANTHROPIC_MODEL" --disallowed-tools WebSearch -- "$@"
@@ -1549,9 +1549,9 @@ ccp-grok() {
     export ANTHROPIC_CUSTOM_MODEL_OPTION_NAME="${ANTHROPIC_CUSTOM_MODEL_OPTION_NAME:-Grok 4.7 Fast}"
     export ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION="${ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION:-Same model, 2x weekly quota per token}"
     export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-grok-4.7}"
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-498000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 498000
     # Same ~22k compact gap as the Gemini launchers; no Grok overshoot sample yet.
-    export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-476000}
+    cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 476000
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     # WebSearch: same unprobed relay translation path as ccp-gpt
@@ -2109,8 +2109,8 @@ ccp-free() {
     # deliberately — the user does not trust free-tier 1M quality anyway.
     # Tokenizers differ across legs (the same filler counts 504,470 on swe2 vs 315,037
     # on v4.1-flash), so no single value aligns with every leg.
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-480000}
-    export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-480000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 480000
+    cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 480000
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
     cc_fast_run _ccp_run_claude "$claude_bin" --model "$ANTHROPIC_MODEL" --disallowed-tools WebSearch -- "$@"
@@ -2187,9 +2187,9 @@ ccp-mix-gpt() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL='free(max)'
     export ANTHROPIC_DEFAULT_HAIKU_MODEL='free(max)'
     export CLAUDE_CODE_SUBAGENT_MODEL='free(max)'
-    export CLAUDE_CODE_MAX_CONTEXT_TOKENS=${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-480000}
+    cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 480000
     if [[ -n "$main_is_gpt_tier" ]]; then
-      export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-900000}
+      cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 900000
     fi
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
@@ -2215,7 +2215,7 @@ ccp-mix-sol() {
   local _CCP_GPT_REFRESHED=1
   (
     if [[ "${GPT_SOL-}" == (gpt-6.2-sol|group/gpt-sol) ]]; then
-      export CLAUDE_CODE_AUTO_COMPACT_WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-784800}
+      cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW 784800
     fi
     ANTHROPIC_MODEL=${GPT_SOL-} \
     ANTHROPIC_DEFAULT_FABLE_MODEL=${GPT_SOL-} \

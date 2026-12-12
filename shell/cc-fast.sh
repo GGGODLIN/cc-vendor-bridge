@@ -9,6 +9,25 @@ _cc_flag_takes_value() {
   esac
 }
 
+# 只記啟動器實際填入的值；首次手動指定同一數字沒有標記。換成其他值時舊標記即失效。
+cc_window_limit() {
+  local name="$1" marker="CCP_DEFAULT_${1#CLAUDE_CODE_}" mode="${3:-default}" current previous
+  if [[ -n "${ZSH_VERSION:-}" ]]; then
+    current="${(P)name-}"
+    previous="${(P)marker-}"
+  else
+    current="${!name-}"
+    previous="${!marker-}"
+  fi
+  if [[ -z "$current" || ( "$mode" == fixed && "$current" != "$2" ) ||
+        ( "$mode" == gemini && "$current" == "$previous" ) ]]; then
+    export "$name=$2" "$marker=$2"
+  else
+    export "$name=$current"
+    [[ "$current" == "$previous" ]] || unset "$marker"
+  fi
+}
+
 # 在每次呼叫時讀取資料，讓已載入函式的 shell 和派工預覽用同一版預設。
 cc_gemini_window() {
   local table="$1" model="$2" tier=PRO key value context='' compact='' output=''
@@ -28,9 +47,9 @@ cc_gemini_window() {
     printf 'Incomplete Gemini defaults: %s\n' "$table" >&2
     return 1
   fi
-  export CLAUDE_CODE_MAX_OUTPUT_TOKENS="${CLAUDE_CODE_MAX_OUTPUT_TOKENS:-$output}"
-  export CLAUDE_CODE_MAX_CONTEXT_TOKENS="${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-$context}"
-  export CLAUDE_CODE_AUTO_COMPACT_WINDOW="${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-$compact}"
+  cc_window_limit CLAUDE_CODE_MAX_OUTPUT_TOKENS "$output" gemini
+  cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS "$context" gemini
+  cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW "$compact" gemini
 }
 
 # 在子 shell 設 header，避免下一次啟動繼承本次的 fast 選擇。
