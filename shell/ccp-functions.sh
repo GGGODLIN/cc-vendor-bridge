@@ -173,6 +173,7 @@ _ccp_run_claude() {
   fi
   set -- "${args[@]}"
   _ccp_use_selected_account || return 1
+  cc_prune_window_markers
   if _ccp_model_map_preview; then
     python3 "${CCP_MODEL_MAP_BIN:-${_CC_VENDOR_BRIDGE_DIR}/bin/ccp-model-map}" --capture -- "$@"
     return
@@ -1405,7 +1406,7 @@ _ccp_agy_gemini_magpie() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$sub_model}"
     export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$sub_model}"
     export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-$sub_model}"
-    cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" "$ANTHROPIC_MODEL" || return 1
+    cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" "$ANTHROPIC_MODEL" "$@" || return 1
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     # The 2-concurrent cap queues requests; Magpie's Retry-After needs the watchdog for CC to wait.
     export CLAUDE_CODE_MAX_RETRIES=${CLAUDE_CODE_MAX_RETRIES:-60}

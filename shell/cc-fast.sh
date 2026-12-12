@@ -28,15 +28,46 @@ cc_window_limit() {
   fi
 }
 
-# 在每次呼叫時讀取資料，讓已載入函式的 shell 和派工預覽用同一版預設。
+# 父模型不設定某欄時也要清掉過期來源，否則日後手動填回舊數字會被誤認為自動值。
+cc_prune_window_markers() {
+  [[ "${CLAUDE_CODE_MAX_OUTPUT_TOKENS-}" == "${CCP_DEFAULT_MAX_OUTPUT_TOKENS-}" ]] || unset CCP_DEFAULT_MAX_OUTPUT_TOKENS
+  [[ "${CLAUDE_CODE_MAX_CONTEXT_TOKENS-}" == "${CCP_DEFAULT_MAX_CONTEXT_TOKENS-}" ]] || unset CCP_DEFAULT_MAX_CONTEXT_TOKENS
+  [[ "${CLAUDE_CODE_AUTO_COMPACT_WINDOW-}" == "${CCP_DEFAULT_AUTO_COMPACT_WINDOW-}" ]] || unset CCP_DEFAULT_AUTO_COMPACT_WINDOW
+}
+
 cc_gemini_window() {
-  local table="$1" model="$2" tier=PRO key value context='' compact='' output=''
+  local table="$1" model="$2" tier=PRO
+  shift 2
+  # 與模型表一樣採最後的 --model，但分隔符後的文字及其他旗標的值不是選模參數。
+  while (( $# )); do
+    case "$1" in
+      --) break ;;
+      --model) shift; model="${1:-$model}" ;;
+      --model=*) model="${1#*=}" ;;
+      *) if _cc_flag_takes_value "$1"; then shift; fi ;;
+    esac
+    if (( $# )); then shift; fi
+  done
+  case "$model" in
+    fable) model="${ANTHROPIC_DEFAULT_FABLE_MODEL:-$model}" ;;
+    opus) model="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$model}" ;;
+    sonnet) model="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$model}" ;;
+    haiku) model="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$model}" ;;
+  esac
   model="${model%\[1m\]}"
   model="${model%%\(*}"
   case "${model%%:*}" in
     group/gemini-flash|group/agy-gemini-flash|agy-cli/gemini-4-hydrogen) tier=FLASH ;;
   esac
-  while IFS='=' read -r key value; do
+  _cc_apply_gemini_limits "$table" "$tier"
+}
+
+# 在每次呼叫時讀取資料，讓已載入函式的 shell 和派工預覽用同一版預設。
+_cc_apply_gemini_limits() {
+  local table="$1" tier="$2" key value context='' compact='' output=''
+  while IFS='=' read -r key value || [[ -n "$key" ]]; do
+    read -r value <<< "${value%%#*}"
+    [[ "$value" =~ ^[0-9]+$ ]] || value=''
     case "$key" in
       GEMINI_CONTEXT) context="$value" ;;
       "GEMINI_${tier}_COMPACT") compact="$value" ;;

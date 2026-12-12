@@ -26,6 +26,7 @@ export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
 export DISABLE_COMPACT=${DISABLE_COMPACT:-1}
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../shell/cc-fast.sh" || exit 1
 cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS 1000000
+cc_prune_window_markers
 export CLAUDE_CODE_ENABLE_APPEND_SUBAGENT_PROMPT=1
 # UNDEFENDED: let deferred tool loading actually run.
 export ENABLE_TOOL_SEARCH=auto
