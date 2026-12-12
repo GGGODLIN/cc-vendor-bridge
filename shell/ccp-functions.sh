@@ -1204,8 +1204,9 @@ ccp-gpt() {
     export ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-${GPT_ASTRA-}}
     export ANTHROPIC_DEFAULT_FABLE_MODEL=${ANTHROPIC_DEFAULT_FABLE_MODEL:-${GPT_ASTRA-}}
     # No effort suffix on Opus: judge-class agents pin their own effort, and a
-    # suffix would override it at the relay.
-    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$GPT_SOL}"
+    # suffix would override it at the relay. Promoted Sol->Astra on 2026-12-12
+    # after 6.3 Astra's 3x subscription allowance brought per-token cost to 1.81x Sol.
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$GPT_ASTRA}"
     # SONNET/HAIKU land on Luna at pinned max effort. Terra is retired
     # from the mapping: in practice only Sol and Luna earn their price, and Terra sat in
     # the middle being neither. The `(model)(effort)` suffix is parsed by the relay and
@@ -1340,7 +1341,7 @@ ccp-gpt-smart() {
     fi
     ANTHROPIC_MODEL=${GPT_ASTRA-} \
     ANTHROPIC_DEFAULT_FABLE_MODEL=${GPT_ASTRA-} \
-    ANTHROPIC_DEFAULT_OPUS_MODEL=${GPT_SOL-} \
+    ANTHROPIC_DEFAULT_OPUS_MODEL=${GPT_ASTRA-} \
     ANTHROPIC_DEFAULT_SONNET_MODEL=${GPT_SOL-} \
     ANTHROPIC_DEFAULT_HAIKU_MODEL=${GPT_SOL-} \
     CLAUDE_CODE_SUBAGENT_MODEL=${GPT_SOL-} \
@@ -1365,6 +1366,7 @@ ccp-sol() {
     local _ccp_terra_max="$(_ccp_with_effort "${GPT_TERRA-}" max)"
     ANTHROPIC_MODEL=${GPT_SOL-} \
     ANTHROPIC_DEFAULT_FABLE_MODEL=${GPT_SOL-} \
+    ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-${GPT_SOL-}}" \
     ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$_ccp_terra_max}" \
     ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$_ccp_terra_max}" \
     ANTHROPIC_CUSTOM_MODEL_OPTION=${GPT_SOL-}-fast \

@@ -127,9 +127,9 @@ assert_eq \
   "$GPT_ASTRA|$GPT_SOL|$GPT_TERRA|$GPT_LUNA"
 
 assert_contains \
-  "ccp-gpt maps Opus to Sol" \
+  "ccp-gpt maps Opus to Astra" \
   "${functions[ccp-gpt]}" \
-  'ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$GPT_SOL}"'
+  'ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$GPT_ASTRA}"'
 
 assert_contains \
   "ccp-gpt keeps Sonnet on Luna at max effort" \
@@ -209,18 +209,18 @@ if (( ${+functions[ccp-gpt-smart]} )); then
   unset CLAUDE_CODE_SUBAGENT_MODEL ANTHROPIC_CUSTOM_HEADERS
 
   assert_eq \
-    "ccp-gpt-smart keeps main and Fable on Astra and maps other slots to Sol" \
-    "${GPT_ASTRA}|${GPT_ASTRA}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|" \
+    "ccp-gpt-smart keeps main, Fable, and Opus on Astra and maps fleet slots to Sol" \
+    "${GPT_ASTRA}|${GPT_ASTRA}|${GPT_ASTRA}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|" \
     "$(ccp-gpt-smart)"
 
   assert_eq \
     "ccp-gpt-smart overrides inherited model routing" \
-    "${GPT_ASTRA}|${GPT_ASTRA}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|" \
+    "${GPT_ASTRA}|${GPT_ASTRA}|${GPT_ASTRA}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|" \
     "$(ANTHROPIC_MODEL=gpt-5.6-sol-fast ANTHROPIC_DEFAULT_FABLE_MODEL=claude-fable-5 ANTHROPIC_DEFAULT_OPUS_MODEL='gpt-5.6-luna(max)' ANTHROPIC_DEFAULT_SONNET_MODEL='gpt-5.6-luna(max)' ANTHROPIC_DEFAULT_HAIKU_MODEL='gpt-5.6-luna(max)' CLAUDE_CODE_SUBAGENT_MODEL='gpt-5.6-luna(max)' ccp-gpt-smart)"
 
   assert_eq \
     "ccp-gpt-smart removes inherited Fast header and preserves other headers" \
-    "${GPT_ASTRA}|${GPT_ASTRA}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|X-Existing: yes" \
+    "${GPT_ASTRA}|${GPT_ASTRA}|${GPT_ASTRA}|${GPT_SOL}|${GPT_SOL}|${GPT_SOL}|X-Existing: yes" \
     "$(ANTHROPIC_CUSTOM_HEADERS=$'X-Existing: yes\nX-CCP-Fast: 1' ccp-gpt-smart)"
 else
   print -ru2 -- "not ok - ccp-gpt-smart exists"
@@ -237,8 +237,8 @@ if (( ${+functions[ccp-sol]} )); then
   unset CLAUDE_CODE_SUBAGENT_MODEL ANTHROPIC_CUSTOM_MODEL_OPTION ANTHROPIC_CUSTOM_MODEL_OPTION_NAME
 
   assert_eq \
-    "ccp-sol maps Sonnet and Haiku to Terra(max) by default" \
-    "gpt-6-sol|gpt-6-sol||gpt-6-terra(max)|gpt-6-terra(max)||gpt-6-sol-fast|GPT-6 Sol Fast" \
+    "ccp-sol maps Opus to Sol and Sonnet/Haiku to Terra(max) by default" \
+    "gpt-6-sol|gpt-6-sol|gpt-6-sol|gpt-6-terra(max)|gpt-6-terra(max)||gpt-6-sol-fast|GPT-6 Sol Fast" \
     "$(ccp-sol)"
 
   assert_eq \

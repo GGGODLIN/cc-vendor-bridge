@@ -279,7 +279,7 @@ function /usr/bin/launchctl {{ launchctl "$@"; }}
     self.assertEqual(status, 0, output)
     record = self.read_records()[0]
     self.assertTrue(record["fast"])
-    self.assertEqual(record["slots"][:3], ["gpt-test-astra", "gpt-test-astra", "gpt-test-sol"])
+    self.assertEqual(record["slots"][:3], ["gpt-test-astra", "gpt-test-astra", "gpt-test-astra"])
     self.assertEqual(record["argv"][-2:], ["--resume", "fixture-session"])
     self.assertNotIn("--fast", record["argv"])
     status, output, _ = self.launch("ccp-glm")
@@ -287,7 +287,7 @@ function /usr/bin/launchctl {{ launchctl "$@"; }}
     self.assertNotIn("CC 模型映射", output)
 
   def test_fast_flag_is_consumed_and_adds_priority_header(self):
-    for entry, flag, main in (("ccp-sol", "--fast", "gpt-test-sol"), ("ccp-gpt", "-fast", "gpt-test-astra")):
+    for entry, flag, main, opus in (("ccp-sol", "--fast", "gpt-test-sol", "gpt-test-sol"), ("ccp-gpt", "-fast", "gpt-test-astra", "gpt-test-astra")):
       with self.subTest(entry=entry, flag=flag):
         self.records.unlink(missing_ok=True)
         env = self.env | {"ANTHROPIC_CUSTOM_HEADERS": "X-Existing: yes"}
@@ -295,7 +295,7 @@ function /usr/bin/launchctl {{ launchctl "$@"; }}
         self.assertEqual(status, 0, output)
         record = self.read_records()[0]
         self.assertEqual(record["headers"], "X-Existing: yes\nX-CCP-Fast: 1")
-        self.assertEqual(record["slots"][:3], [main, main, "gpt-test-sol"])
+        self.assertEqual(record["slots"][:3], [main, main, opus])
         self.assertEqual(record["argv"][-2:], ["--resume", "fixture-session"])
         self.assertNotIn(flag, record["argv"])
 
@@ -359,15 +359,15 @@ function /usr/bin/launchctl {{ launchctl "$@"; }}
           self.assertEqual(ultra["argv"][-2:], ["--resume", "fixture-session"])
           self.assertNotIn("--fast", ultra["argv"])
 
-  def test_opus_maps_to_sol_without_fast_by_default(self):
-    for entry, fleet in (("ccp-gpt", "gpt-test-luna(max)"), ("ccp-sol", "gpt-test-terra(max)")):
+  def test_opus_maps_by_tier_without_fast_by_default(self):
+    for entry, opus, fleet in (("ccp-gpt", "gpt-test-astra", "gpt-test-luna(max)"), ("ccp-sol", "gpt-test-sol", "gpt-test-terra(max)")):
       with self.subTest(entry=entry):
         self.records.unlink(missing_ok=True)
         status, output, _ = self.launch(entry)
         self.assertEqual(status, 0, output)
         record = self.read_records()[0]
         self.assertFalse(record["fast"])
-        self.assertEqual(record["slots"][2:5], ["gpt-test-sol", fleet, fleet])
+        self.assertEqual(record["slots"][2:5], [opus, fleet, fleet])
 
   def test_narrow_terminal_preserves_complete_launcher_names(self):
     env = self.env | {"COLUMNS": "80"}
