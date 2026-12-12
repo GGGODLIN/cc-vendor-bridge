@@ -36,8 +36,8 @@ cc_prune_window_markers() {
 }
 
 cc_gemini_window() {
-  local table="$1" model="$2" tier=PRO
-  shift 2
+  local table="$1" compact_tier="$2" output_tier="$3" model="$ANTHROPIC_MODEL"
+  shift 3
   # 與模型表一樣採最後的 --model，但分隔符後的文字及其他旗標的值不是選模參數。
   while (( $# )); do
     case "$1" in
@@ -57,30 +57,34 @@ cc_gemini_window() {
   model="${model%\[1m\]}"
   model="${model%%\(*}"
   case "${model%%:*}" in
-    group/gemini-flash|group/agy-gemini-flash|agy-cli/gemini-4-hydrogen) tier=FLASH ;;
+    group/gemini-pro|google/gemini-4-argon|group/agy-gemini-pro|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon)
+      _cc_apply_gemini_limits "$table" PRO PRO gemini ;;
+    group/gemini-flash|group/agy-gemini-flash|agy-cli/gemini-4-hydrogen)
+      _cc_apply_gemini_limits "$table" FLASH FLASH gemini ;;
+    # 改選其他主模型時，沿用入口原本的缺值預設，也保留父層已填的值。
+    *) _cc_apply_gemini_limits "$table" "$compact_tier" "$output_tier" default ;;
   esac
-  _cc_apply_gemini_limits "$table" "$tier"
 }
 
 # 在每次呼叫時讀取資料，讓已載入函式的 shell 和派工預覽用同一版預設。
 _cc_apply_gemini_limits() {
-  local table="$1" tier="$2" key value context='' compact='' output=''
+  local table="$1" compact_tier="$2" output_tier="$3" mode="$4" key value context='' compact='' output=''
   while IFS='=' read -r key value || [[ -n "$key" ]]; do
     read -r value <<< "${value%%#*}"
     [[ "$value" =~ ^[0-9]+$ ]] || value=''
     case "$key" in
       GEMINI_CONTEXT) context="$value" ;;
-      "GEMINI_${tier}_COMPACT") compact="$value" ;;
-      "GEMINI_${tier}_OUTPUT") output="$value" ;;
+      "GEMINI_${compact_tier}_COMPACT") compact="$value" ;;
+      "GEMINI_${output_tier}_OUTPUT") output="$value" ;;
     esac
   done < "$table" || return 1
   if [[ -z "$context" || -z "$compact" || -z "$output" ]]; then
     printf 'Incomplete Gemini defaults: %s\n' "$table" >&2
     return 1
   fi
-  cc_window_limit CLAUDE_CODE_MAX_OUTPUT_TOKENS "$output" gemini
-  cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS "$context" gemini
-  cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW "$compact" gemini
+  cc_window_limit CLAUDE_CODE_MAX_OUTPUT_TOKENS "$output" "$mode"
+  cc_window_limit CLAUDE_CODE_MAX_CONTEXT_TOKENS "$context" "$mode"
+  cc_window_limit CLAUDE_CODE_AUTO_COMPACT_WINDOW "$compact" "$mode"
 }
 
 # 在子 shell 設 header，避免下一次啟動繼承本次的 fast 選擇。

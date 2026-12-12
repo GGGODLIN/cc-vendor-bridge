@@ -1408,7 +1408,10 @@ _ccp_agy_gemini_magpie() {
     export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$sub_model}"
     export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$sub_model}"
     export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-$sub_model}"
-    cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" "$ANTHROPIC_MODEL" "$@" || return 1
+    # 改選非 Gemini 時，三個直接入口原本都用 Pro 壓縮值，只有純 Pro 入口用 Pro 輸出上限。
+    local original_output=FLASH
+    [[ "$name" == ccp-agy-gemini-pro ]] && original_output=PRO
+    cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" PRO "$original_output" "$@" || return 1
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     # The 2-concurrent cap queues requests; Magpie's Retry-After needs the watchdog for CC to wait.
     export CLAUDE_CODE_MAX_RETRIES=${CLAUDE_CODE_MAX_RETRIES:-60}
