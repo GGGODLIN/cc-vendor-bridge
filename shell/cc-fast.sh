@@ -9,6 +9,30 @@ _cc_flag_takes_value() {
   esac
 }
 
+# 在每次呼叫時讀取資料，讓已載入函式的 shell 和派工預覽用同一版預設。
+cc_gemini_window() {
+  local table="$1" model="$2" tier=PRO key value context='' compact='' output=''
+  model="${model%\[1m\]}"
+  model="${model%%\(*}"
+  case "${model%%:*}" in
+    group/gemini-flash|group/agy-gemini-flash|agy-cli/gemini-4-hydrogen) tier=FLASH ;;
+  esac
+  while IFS='=' read -r key value; do
+    case "$key" in
+      GEMINI_CONTEXT) context="$value" ;;
+      "GEMINI_${tier}_COMPACT") compact="$value" ;;
+      "GEMINI_${tier}_OUTPUT") output="$value" ;;
+    esac
+  done < "$table" || return 1
+  if [[ -z "$context" || -z "$compact" || -z "$output" ]]; then
+    printf 'Incomplete Gemini defaults: %s\n' "$table" >&2
+    return 1
+  fi
+  export CLAUDE_CODE_MAX_OUTPUT_TOKENS="${CLAUDE_CODE_MAX_OUTPUT_TOKENS:-$output}"
+  export CLAUDE_CODE_MAX_CONTEXT_TOKENS="${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-$context}"
+  export CLAUDE_CODE_AUTO_COMPACT_WINDOW="${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-$compact}"
+}
+
 # 在子 shell 設 header，避免下一次啟動繼承本次的 fast 選擇。
 cc_fast_run() (
   local -a prefix=()
