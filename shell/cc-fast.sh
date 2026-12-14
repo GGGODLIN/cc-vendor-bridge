@@ -57,9 +57,9 @@ cc_gemini_window() {
   model="${model%\[1m\]}"
   model="${model%%\(*}"
   case "${model%%:*}" in
-    group/gemini-pro|google/gemini-4-argon|group/agy-gemini-pro|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon)
+    group/gemini-pro|google/gemini-4-argon|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon)
       _cc_apply_gemini_limits "$table" PRO PRO gemini ;;
-    group/gemini-flash|group/agy-gemini-flash|agy-cli/gemini-4-hydrogen)
+    group/gemini-flash|agy-cli/gemini-4-hydrogen)
       _cc_apply_gemini_limits "$table" FLASH FLASH gemini ;;
     # 改選其他主模型時，沿用入口原本的缺值預設，也保留父層已填的值。
     *) _cc_apply_gemini_limits "$table" "$compact_tier" "$output_tier" default ;;

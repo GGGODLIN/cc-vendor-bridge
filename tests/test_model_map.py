@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "shell" / "ccp-functions.sh"
 ENTRIES = (
   "cc-luna", "cc-terra", "cc-free", "ccp-gpt", "ccp-sol", "ccp-gpt-smart", "ccp-gpt-fast",
-  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-agy-gemini", "ccp-agy-gemini-pro", "ccp-agy-gemini-flash", "ccp-grok",
+  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-grok",
   "ccp-ds-free", "ccp-un",
   "ccp-bruce", "ccp-deepseek", "ccp-deepseek-flash", "ccp-deepseek-pro",
 )
@@ -90,6 +90,8 @@ class ModelMapTest(unittest.TestCase):
       "CCP_FREE_AGENTROUTER_CONFIG_FILE": str(self.agentrouter),
       "CCP_FREE_LITELLM_CONFIG_FILE": str(self.litellm),
       "CCP_SPLIT_ROOT": str(ROOT.parent / "cc-split-proxy"),
+      "CCP_MODEL_MAP_BIN": str(ROOT / "bin/ccp-model-map"),
+      "CC_FAST_LIBRARY": str(ROOT / "shell/cc-fast.sh"),
       "COLUMNS": "360",
       "NO_COLOR": "1",
     })
@@ -116,14 +118,6 @@ class ModelMapTest(unittest.TestCase):
     # so every Gemini launcher is retired.
     for retired in ("ccp-gemini", "ccp-gemini-pro", "ccp-gemini-flash", "ccp-gemini-argon"):
       self.assertNotIn(retired, [name for name, _ in rows])
-    # The user's own subscription came back on 2026-12-10 as new agy-gemini-* groups, kept apart from the
-    # old ones so only the callers re-added one by one reach it.
-    self.assertEqual(set(dict(rows)["ccp-agy-gemini-pro"][1:6]), {"group/agy-gemini-pro"})
-    self.assertEqual(set(dict(rows)["ccp-agy-gemini-flash"][1:6]), {"group/agy-gemini-flash"})
-    self.assertEqual(
-      dict(rows)["ccp-agy-gemini"][1:6],
-      ["group/agy-gemini-pro", "group/agy-gemini-pro", "group/agy-gemini-pro", "group/agy-gemini-flash", "group/agy-gemini-flash"],
-    )
     self.assertNotIn("ccp-glm", [name for name, _ in rows])
     self.assertNotIn("ccp-mimo", [name for name, _ in rows])
     self.assertNotIn("ccp-gpt-whoami", [name for name, _ in rows])

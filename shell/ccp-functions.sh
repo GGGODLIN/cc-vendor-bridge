@@ -1381,51 +1381,6 @@ ccp-sol-ultra() {
   ccp-sol "$@"
 }
 
-# ===== Magpie relay, the user's own Gemini subscription (agy-cli) =====
-# The old group/gemini-* groups stay dead with the friend's key; these launchers name new groups
-# (agy-gemini-pro, agy-gemini-flash) whose members are agy-cli models signed in as the user's own
-# subscription, so only callers re-added on purpose reach it. Osaka's agy-cli leaves through the
-# company Mac and is capped at 2 concurrent / 8 RPM; a burst of workflows is what got the account
-# suspended on 2026-12-07, so unlike the retired ccp-gemini these never turn Ultracode on.
-# 混搭只有一份程序環境，不能因子模型是 Flash 而放寬 Pro 主對話的限制。
-_ccp_agy_gemini_magpie() {
-  local name="$1" vendor="$2" model="$3" sub_model="$4"
-  shift 4
-  _ccp_model_map_preview || {
-    if ! /usr/bin/nc -z 127.0.0.1 8317 2>/dev/null; then
-      print -P "%F{red}[$name] relay :8317 not listening — check ~/.magpie-machine/switch-mode%f" >&2
-      return 1
-    fi
-  }
-  _ccp_ensure_split_proxy || return 1
-  (
-    _ccp_model_map_preview || source ~/.cli-proxy-api/keys.env
-    export CC_VENDOR="$vendor"
-    _ccp_configure_split_auth
-    export ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_FABLE_MODEL="${ANTHROPIC_DEFAULT_FABLE_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$sub_model}"
-    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$sub_model}"
-    export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-$sub_model}"
-    # 改選非 Gemini 時，三個直接入口原本都用 Pro 壓縮值，只有純 Pro 入口用 Pro 輸出上限。
-    local original_output=FLASH
-    [[ "$name" == ccp-agy-gemini-pro ]] && original_output=PRO
-    cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" PRO "$original_output" "$@" || return 1
-    export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
-    # The 2-concurrent cap queues requests; Magpie's Retry-After needs the watchdog for CC to wait.
-    export CLAUDE_CODE_MAX_RETRIES=${CLAUDE_CODE_MAX_RETRIES:-60}
-    export CLAUDE_CODE_RETRY_WATCHDOG=${CLAUDE_CODE_RETRY_WATCHDOG:-1}
-    export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
-    _cc_vendor_claude --model "$ANTHROPIC_MODEL" --disallowed-tools WebSearch -- "$@"
-  )
-}
-
-ccp-agy-gemini-pro() { _ccp_agy_gemini_magpie ccp-agy-gemini-pro agy-gemini-pro 'group/agy-gemini-pro' 'group/agy-gemini-pro' "$@"; }
-ccp-agy-gemini-flash() { _ccp_agy_gemini_magpie ccp-agy-gemini-flash agy-gemini-flash 'group/agy-gemini-flash' 'group/agy-gemini-flash' "$@"; }
-# Pro plans, Flash executes, as the retired ccp-gemini did.
-ccp-agy-gemini() { _ccp_agy_gemini_magpie ccp-agy-gemini agy-gemini 'group/agy-gemini-pro' 'group/agy-gemini-flash' "$@"; }
-
 # Zen and WorkBuddy free DeepSeek are retired. Magpie's ds-free group lists
 # Vultr (currently disabled), AMD Token Lab and Qoder. The launcher keeps
 # a 32000-token cap for fallback compatibility across providers.
