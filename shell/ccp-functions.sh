@@ -1382,14 +1382,16 @@ ccp-sol-ultra() {
 }
 
 # ===== Magpie relay, philip5's Gemini Team seat (agy-tui) =====
-# group/agy-tui-gemini-pro holds only agy-tui/gemini-4-neon, signed in as philip5@gggodlin.com on Osaka,
-# leaving through the company Mac and capped at 2 concurrent / 12 RPM. agy-cli on gggodlin2 was suspended
-# twice in a week (2026-12-07, 12-14) under the same use, so this stays a manual entry: Ultracode is off
-# and main and sub-agents share the one group, since the cap is per account, not per model.
-ccp-agy-tui() {
+# Three groups, each holding one agy-tui model signed in as philip5@gggodlin.com on Osaka, named for the
+# Claude slot they stand in for: agy-tui-gemini-fable is Carbon (Google's strongest), agy-tui-gemini-opus
+# is Neon, agy-tui-gemini-flash is Helium (the fast tier; only its member changes when that tier moves on).
+# They share one account leaving through the company Mac and capped at 2 concurrent / 12 RPM. agy-cli on
+# gggodlin2 was suspended twice in a week (2026-12-07, 12-14) under the same use, so this stays a manual
+# entry and Ultracode is off.
+ccp-gemini() {
   _ccp_model_map_preview || {
     if ! /usr/bin/nc -z 127.0.0.1 8317 2>/dev/null; then
-      print -P "%F{red}[ccp-agy-tui] relay :8317 not listening — check ~/.magpie-machine/switch-mode%f" >&2
+      print -P "%F{red}[ccp-gemini] relay :8317 not listening — check ~/.magpie-machine/switch-mode%f" >&2
       return 1
     fi
   }
@@ -1398,13 +1400,13 @@ ccp-agy-tui() {
     _ccp_model_map_preview || source ~/.cli-proxy-api/keys.env
     export CC_VENDOR=agy-tui
     _ccp_configure_split_auth
-    local model='group/agy-tui-gemini-pro'
-    export ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_FABLE_MODEL="${ANTHROPIC_DEFAULT_FABLE_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$model}"
-    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$model}"
-    export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-$model}"
+    local opus='group/agy-tui-gemini-opus' fable='group/agy-tui-gemini-fable' flash='group/agy-tui-gemini-flash'
+    export ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-$opus}"
+    export ANTHROPIC_DEFAULT_FABLE_MODEL="${ANTHROPIC_DEFAULT_FABLE_MODEL:-$fable}"
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$opus}"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$flash}"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$flash}"
+    export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-$flash}"
     cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" PRO PRO "$@" || return 1
     export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
     # The 2-concurrent cap queues requests; Magpie's Retry-After needs the watchdog for CC to wait.

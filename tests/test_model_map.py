@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "shell" / "ccp-functions.sh"
 ENTRIES = (
   "cc-luna", "cc-terra", "cc-free", "ccp-gpt", "ccp-sol", "ccp-gpt-smart", "ccp-gpt-fast",
-  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-agy-tui", "ccp-grok",
+  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-gemini", "ccp-grok",
   "ccp-ds-free", "ccp-un",
   "ccp-bruce", "ccp-deepseek", "ccp-deepseek-flash", "ccp-deepseek-pro",
 )
@@ -116,10 +116,14 @@ class ModelMapTest(unittest.TestCase):
     self.assertEqual(cells[1:6], ["gpt-test-sol", "gpt-test-sol", "gpt-test-sol", "gpt-test-terra(max)", "gpt-test-terra(max)"])
     # The friend's Google key died on 2026-12-08 and Magpie's google provider is switched off,
     # so every Gemini launcher is retired.
-    for retired in ("ccp-gemini", "ccp-gemini-pro", "ccp-gemini-flash", "ccp-gemini-argon"):
+    for retired in ("ccp-gemini-pro", "ccp-gemini-flash", "ccp-gemini-argon"):
       self.assertNotIn(retired, [name for name, _ in rows])
-    # philip5's Team seat came back through agy-tui on 2026-12-20: every slot is its one Neon group.
-    self.assertEqual(set(dict(rows)["ccp-agy-tui"][1:6]), {"group/agy-tui-gemini-pro"})
+    # ccp-gemini came back on 2026-12-20 on philip5's Team seat through agy-tui, one group per Claude tier.
+    self.assertEqual(
+      dict(rows)["ccp-gemini"][1:6],
+      ["group/agy-tui-gemini-opus", "group/agy-tui-gemini-fable", "group/agy-tui-gemini-opus",
+       "group/agy-tui-gemini-flash", "group/agy-tui-gemini-flash"],
+    )
     self.assertNotIn("ccp-glm", [name for name, _ in rows])
     self.assertNotIn("ccp-mimo", [name for name, _ in rows])
     self.assertNotIn("ccp-gpt-whoami", [name for name, _ in rows])
