@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "shell" / "ccp-functions.sh"
 ENTRIES = (
   "cc-luna", "cc-terra", "cc-free", "ccp-gpt", "ccp-sol", "ccp-gpt-smart", "ccp-gpt-fast",
-  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-grok",
+  "ccp-mix-gpt", "ccp-mix-sol", "ccp-free", "ccp-agy-tui", "ccp-grok",
   "ccp-ds-free", "ccp-un",
   "ccp-bruce", "ccp-deepseek", "ccp-deepseek-flash", "ccp-deepseek-pro",
 )
@@ -118,6 +118,8 @@ class ModelMapTest(unittest.TestCase):
     # so every Gemini launcher is retired.
     for retired in ("ccp-gemini", "ccp-gemini-pro", "ccp-gemini-flash", "ccp-gemini-argon"):
       self.assertNotIn(retired, [name for name, _ in rows])
+    # philip5's Team seat came back through agy-tui on 2026-12-20: every slot is its one Neon group.
+    self.assertEqual(set(dict(rows)["ccp-agy-tui"][1:6]), {"group/agy-tui-gemini-pro"})
     self.assertNotIn("ccp-glm", [name for name, _ in rows])
     self.assertNotIn("ccp-mimo", [name for name, _ in rows])
     self.assertNotIn("ccp-gpt-whoami", [name for name, _ in rows])

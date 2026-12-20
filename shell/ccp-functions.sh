@@ -1381,6 +1381,40 @@ ccp-sol-ultra() {
   ccp-sol "$@"
 }
 
+# ===== Magpie relay, philip5's Gemini Team seat (agy-tui) =====
+# group/agy-tui-gemini-pro holds only agy-tui/gemini-4-neon, signed in as philip5@gggodlin.com on Osaka,
+# leaving through the company Mac and capped at 2 concurrent / 12 RPM. agy-cli on gggodlin2 was suspended
+# twice in a week (2026-12-07, 12-14) under the same use, so this stays a manual entry: Ultracode is off
+# and main and sub-agents share the one group, since the cap is per account, not per model.
+ccp-agy-tui() {
+  _ccp_model_map_preview || {
+    if ! /usr/bin/nc -z 127.0.0.1 8317 2>/dev/null; then
+      print -P "%F{red}[ccp-agy-tui] relay :8317 not listening — check ~/.magpie-machine/switch-mode%f" >&2
+      return 1
+    fi
+  }
+  _ccp_ensure_split_proxy || return 1
+  (
+    _ccp_model_map_preview || source ~/.cli-proxy-api/keys.env
+    export CC_VENDOR=agy-tui
+    _ccp_configure_split_auth
+    local model='group/agy-tui-gemini-pro'
+    export ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-$model}"
+    export ANTHROPIC_DEFAULT_FABLE_MODEL="${ANTHROPIC_DEFAULT_FABLE_MODEL:-$model}"
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$model}"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="${ANTHROPIC_DEFAULT_SONNET_MODEL:-$model}"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="${ANTHROPIC_DEFAULT_HAIKU_MODEL:-$model}"
+    export CLAUDE_CODE_SUBAGENT_MODEL="${CLAUDE_CODE_SUBAGENT_MODEL:-$model}"
+    cc_gemini_window "$_CC_VENDOR_BRIDGE_DIR/shell/gemini-windows.conf" PRO PRO "$@" || return 1
+    export API_TIMEOUT_MS=${API_TIMEOUT_MS:-3000000}
+    # The 2-concurrent cap queues requests; Magpie's Retry-After needs the watchdog for CC to wait.
+    export CLAUDE_CODE_MAX_RETRIES=${CLAUDE_CODE_MAX_RETRIES:-60}
+    export CLAUDE_CODE_RETRY_WATCHDOG=${CLAUDE_CODE_RETRY_WATCHDOG:-1}
+    export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
+    _cc_vendor_claude --model "$ANTHROPIC_MODEL" --disallowed-tools WebSearch -- "$@"
+  )
+}
+
 # Zen and WorkBuddy free DeepSeek are retired. Magpie's ds-free group lists
 # Vultr (currently disabled), AMD Token Lab and Qoder. The launcher keeps
 # a 32000-token cap for fallback compatibility across providers.
