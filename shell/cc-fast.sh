@@ -57,7 +57,7 @@ cc_gemini_window() {
   model="${model%\[1m\]}"
   model="${model%%\(*}"
   case "${model%%:*}" in
-    group/gemini-pro|google/gemini-4-argon|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon|group/agy-tui-gemini-opus|group/agy-tui-gemini-fable|agy-tui/gemini-4-neon|agy-tui/gemini-4-carbon)
+    group/gemini-opus|group/gemini-fable|devin-plugin/gemini-4-neon|devin-plugin/gemini-4-carbon|group/gemini-pro|google/gemini-4-argon|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon|group/agy-tui-gemini-opus|group/agy-tui-gemini-fable|agy-tui/gemini-4-neon|agy-tui/gemini-4-carbon)
       _cc_apply_gemini_limits "$table" PRO PRO gemini ;;
     group/gemini-flash|agy-cli/gemini-4-hydrogen|group/agy-tui-gemini-flash|agy-tui/gemini-helium)
       _cc_apply_gemini_limits "$table" FLASH FLASH gemini ;;

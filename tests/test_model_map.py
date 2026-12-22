@@ -118,11 +118,11 @@ class ModelMapTest(unittest.TestCase):
     # so every Gemini launcher is retired.
     for retired in ("ccp-gemini-pro", "ccp-gemini-flash", "ccp-gemini-argon"):
       self.assertNotIn(retired, [name for name, _ in rows])
-    # ccp-gemini came back on 2026-12-20 on philip5's Team seat through agy-tui, one group per Claude tier.
+    # One group per Claude tier, named without its source.
     self.assertEqual(
       dict(rows)["ccp-gemini"][1:6],
-      ["group/agy-tui-gemini-opus", "group/agy-tui-gemini-fable", "group/agy-tui-gemini-opus",
-       "group/agy-tui-gemini-flash", "group/agy-tui-gemini-flash"],
+      ["group/gemini-opus", "group/gemini-fable", "group/gemini-opus",
+       "group/gemini-flash", "group/gemini-flash"],
     )
     self.assertNotIn("ccp-glm", [name for name, _ in rows])
     self.assertNotIn("ccp-mimo", [name for name, _ in rows])

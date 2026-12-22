@@ -1381,13 +1381,12 @@ ccp-sol-ultra() {
   ccp-sol "$@"
 }
 
-# ===== Magpie relay, philip5's Gemini Team seat (agy-tui) =====
-# Three groups, each holding one agy-tui model signed in as philip5@gggodlin.com on Osaka, named for the
-# Claude slot they stand in for: agy-tui-gemini-fable is Carbon (Google's strongest), agy-tui-gemini-opus
-# is Neon, agy-tui-gemini-flash is Helium (the fast tier; only its member changes when that tier moves on).
-# They share one account leaving through the company Mac and capped at 2 concurrent / 12 RPM. agy-cli on
-# gggodlin2 was suspended twice in a week (2026-12-07, 12-14) under the same use, so this stays a manual
-# entry and Ultracode is off.
+# ===== Magpie relay, Gemini by Claude tier =====
+# Three groups named for the Claude slot they stand in for, not for where they come from, so a new source
+# or generation only changes the group's member: gemini-fable is Carbon and gemini-opus is Neon, both
+# spending Devin quota and credits; gemini-flash is Helium on philip5's agy seat, capped at 2 concurrent /
+# 12 RPM. agy-cli on gggodlin2 was suspended twice in a week (2026-12-07, 12-14) under the same use, so
+# this stays a manual entry and Ultracode is off.
 ccp-gemini() {
   _ccp_model_map_preview || {
     if ! /usr/bin/nc -z 127.0.0.1 8317 2>/dev/null; then
@@ -1398,9 +1397,9 @@ ccp-gemini() {
   _ccp_ensure_split_proxy || return 1
   (
     _ccp_model_map_preview || source ~/.cli-proxy-api/keys.env
-    export CC_VENDOR=agy-tui
+    export CC_VENDOR=gemini
     _ccp_configure_split_auth
-    local opus='group/agy-tui-gemini-opus' fable='group/agy-tui-gemini-fable' flash='group/agy-tui-gemini-flash'
+    local opus='group/gemini-opus' fable='group/gemini-fable' flash='group/gemini-flash'
     export ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-$opus}"
     export ANTHROPIC_DEFAULT_FABLE_MODEL="${ANTHROPIC_DEFAULT_FABLE_MODEL:-$fable}"
     export ANTHROPIC_DEFAULT_OPUS_MODEL="${ANTHROPIC_DEFAULT_OPUS_MODEL:-$opus}"
@@ -1412,7 +1411,8 @@ ccp-gemini() {
     # The 2-concurrent cap queues requests; Magpie's Retry-After needs the watchdog for CC to wait.
     export CLAUDE_CODE_MAX_RETRIES=${CLAUDE_CODE_MAX_RETRIES:-60}
     export CLAUDE_CODE_RETRY_WATCHDOG=${CLAUDE_CODE_RETRY_WATCHDOG:-1}
-    export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-auto}
+    # Google takes at most 128 tools a request and auto can still send every MCP tool (198 on 2026-12-22, a 400).
+    export ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-true}
     _cc_vendor_claude --model "$ANTHROPIC_MODEL" --disallowed-tools WebSearch -- "$@"
   )
 }
