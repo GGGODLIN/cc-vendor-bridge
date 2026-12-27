@@ -35,6 +35,26 @@ cc_prune_window_markers() {
   [[ "${CLAUDE_CODE_AUTO_COMPACT_WINDOW-}" == "${CCP_DEFAULT_AUTO_COMPACT_WINDOW-}" ]] || unset CCP_DEFAULT_AUTO_COMPACT_WINDOW
 }
 
+# Only lower group/gemini-opus compaction while pplx-eng leads the group; once
+# 1/3 expiry (or manual edit) removes pplx-eng, it returns to GEMINI_PRO_COMPACT.
+_cc_gemini_opus_uses_pplx() {
+  local providers="${MAGPIE_PROVIDERS_FILE:-$HOME/.magpie-machine/home/.config/magpie/providers.json}"
+  [[ -f "$providers" ]] || return 1
+  python3 - "$providers" <<'PY' 2>/dev/null
+import json, sys
+try:
+    doc = json.load(open(sys.argv[1]))
+    groups = doc.get("groups", [])
+    if isinstance(groups, dict):
+        groups = groups.values()
+    g = next((x for x in groups if isinstance(x, dict) and x.get("id") == "gemini-opus"), None)
+    members = g.get("members", []) if g else []
+    sys.exit(0 if members and isinstance(members[0], str) and members[0].startswith("pplx-eng/") else 1)
+except Exception:
+    sys.exit(1)
+PY
+}
+
 cc_gemini_window() {
   local table="$1" compact_tier="$2" output_tier="$3" model="$ANTHROPIC_MODEL"
   shift 3
@@ -57,7 +77,13 @@ cc_gemini_window() {
   model="${model%\[1m\]}"
   model="${model%%\(*}"
   case "${model%%:*}" in
-    group/gemini-opus|group/gemini-fable|devin-plugin/gemini-4-neon|devin-plugin/gemini-4-carbon|group/gemini-pro|google/gemini-4-argon|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon|group/agy-tui-gemini-opus|group/agy-tui-gemini-fable|agy-tui/gemini-4-neon|agy-tui/gemini-4-carbon)
+    group/gemini-opus)
+      if _cc_gemini_opus_uses_pplx; then
+        _cc_apply_gemini_limits "$table" OPUS_PPLX PRO gemini
+      else
+        _cc_apply_gemini_limits "$table" PRO PRO gemini
+      fi ;;
+    group/gemini-fable|devin-plugin/gemini-4-neon|devin-plugin/gemini-4-carbon|group/gemini-pro|google/gemini-4-argon|agy-cli/gemini-4-neon|agy-cli/gemini-4-carbon|group/agy-tui-gemini-opus|group/agy-tui-gemini-fable|agy-tui/gemini-4-neon|agy-tui/gemini-4-carbon)
       _cc_apply_gemini_limits "$table" PRO PRO gemini ;;
     group/gemini-flash|agy-cli/gemini-4-hydrogen|group/agy-tui-gemini-flash|agy-tui/gemini-helium)
       _cc_apply_gemini_limits "$table" FLASH FLASH gemini ;;
@@ -68,16 +94,20 @@ cc_gemini_window() {
 
 # 在每次呼叫時讀取資料，讓已載入函式的 shell 和派工預覽用同一版預設。
 _cc_apply_gemini_limits() {
-  local table="$1" compact_tier="$2" output_tier="$3" mode="$4" key value context='' compact='' output=''
+  local table="$1" compact_tier="$2" output_tier="$3" mode="$4" key value context='' compact='' output='' fallback_compact='' seen_compact=0
   while IFS='=' read -r key value || [[ -n "$key" ]]; do
     read -r value <<< "${value%%#*}"
     [[ "$value" =~ ^[0-9]+$ ]] || value=''
     case "$key" in
       GEMINI_CONTEXT) context="$value" ;;
-      "GEMINI_${compact_tier}_COMPACT") compact="$value" ;;
+      "GEMINI_${compact_tier}_COMPACT") compact="$value"; seen_compact=1 ;;
+      "GEMINI_${output_tier}_COMPACT") fallback_compact="$value" ;;
       "GEMINI_${output_tier}_OUTPUT") output="$value" ;;
     esac
   done < "$table" || return 1
+  if (( ! seen_compact )) && [[ "$compact_tier" != "$output_tier" ]]; then
+    compact="$fallback_compact"
+  fi
   if [[ -z "$context" || -z "$compact" || -z "$output" ]]; then
     printf 'Incomplete Gemini defaults: %s\n' "$table" >&2
     return 1
