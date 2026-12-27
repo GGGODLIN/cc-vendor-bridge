@@ -18,6 +18,9 @@ class LaunchModelMapTest(unittest.TestCase):
   def setUp(self):
     test_model_map.ModelMapTest.setUp(self)
     self.home = self.fixture / "home"
+    # Split launchers (cc-luna/cc-terra/cc-free) stop when cc-select has no remembered seat.
+    (self.home / ".config").mkdir(parents=True, exist_ok=True)
+    (self.home / ".config" / "cc-account").write_text("-team-s\n")
     auth = self.home / ".cli-proxy-api"
     auth.mkdir(parents=True)
     (auth / "keys.env").write_text("CLIPROXY_BASE_URL=http://127.0.0.1:8317\nCLIPROXY_KEY_CC=AUTH-CREDENTIAL-CANARY\nCLIPROXY_MGMT_KEY=MGMT-CREDENTIAL-CANARY\n")
